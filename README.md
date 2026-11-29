@@ -1,4 +1,4 @@
-<a href="https://crawlcove.com/download?utm_source=github&utm_medium=readme&utm_campaign=seo-crawler-cli"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/seo-crawler-cli.svg" width="1200" alt="seo-crawler-cli: Crawl a site from a script or CI. Checks status codes, redirect chains, titles, meta descriptions, H1s, canonicals, noindex and broken links, and fails the build on regressions." /></a>
+<a href="https://crawlcove.com/download?utm_source=github&utm_medium=referral&utm_campaign=seo-crawler-cli"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/seo-crawler-cli.svg" width="1200" alt="seo-crawler-cli: Crawl a site from a script or CI. Checks status codes, redirect chains, titles, meta descriptions, H1s, canonicals, noindex and broken links, and fails the build on regressions." /></a>
 
 # seo-crawler-cli
 
@@ -97,9 +97,9 @@ same thing). CSV output is the same data as RFC 4180 CSV.
 
 ## Works with CrawlCove
 
-This CLI shares its checks and output shape with [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=seo-crawler-cli), a desktop SEO crawler. Use this CLI for scripted, scheduled, or CI crawls; open the same site in the desktop app for the full visual report, historical tracking, and Search Console integration.
+This CLI shares its checks and output shape with [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=referral&utm_campaign=seo-crawler-cli), a desktop SEO crawler. Use this CLI for scripted, scheduled, or CI crawls; open the same site in the desktop app for the full visual report, historical tracking, and Search Console integration.
 
-This repo has its own page on crawlcove.com: [Crawl Cove CLI](https://crawlcove.com/open-source/crawlcove-cli?utm_source=github&utm_medium=seo-crawler-cli), with the guide to running an SEO audit from the terminal at [https://crawlcove.com/blog/seo-audit-from-the-terminal](https://crawlcove.com/blog/seo-audit-from-the-terminal?utm_source=github&utm_medium=seo-crawler-cli).
+This repo has its own page on crawlcove.com: [Crawl Cove CLI](https://crawlcove.com/open-source/crawlcove-cli?utm_source=github&utm_medium=referral&utm_campaign=seo-crawler-cli), with the guide to running an SEO audit from the terminal at [https://crawlcove.com/blog/seo-audit-from-the-terminal](https://crawlcove.com/blog/seo-audit-from-the-terminal?utm_source=github&utm_medium=referral&utm_campaign=seo-crawler-cli).
 
 ## Related tools
 
