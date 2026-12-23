@@ -1,5 +1,12 @@
 const MAX_REDIRECT_HOPS = 20;
 /**
+ * What bytes 0x80 to 0x9F mean in windows-1252. Some Node versions (20 among
+ * them) decode that label as plain Latin-1, which turns curly quotes and the
+ * euro sign into invisible control characters.
+ */
+const WINDOWS_1252 = '\u20ac\x81\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\x8d\u017d\x8f' +
+    '\x90\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\x9d\u017e\u0178';
+/**
  * A page's bytes as text, in the encoding the page is written in. `res.text()`
  * always reads UTF-8, so a Shift_JIS or ISO-8859-1 page came out with broken
  * characters in its title and description. Looked for the way a browser does:
@@ -23,7 +30,9 @@ export function decodeHtml(bytes, contentType) {
         }
     }
     try {
-        return new TextDecoder(bom ?? named ?? 'windows-1252').decode(bytes);
+        const decoder = new TextDecoder(bom ?? named ?? 'windows-1252');
+        const text = decoder.decode(bytes);
+        return decoder.encoding === 'windows-1252' ? text.replace(/[\x80-\x9f]/g, (c) => WINDOWS_1252[c.charCodeAt(0) - 0x80]) : text;
     }
     catch {
         return new TextDecoder('utf-8').decode(bytes); // a name nobody knows
