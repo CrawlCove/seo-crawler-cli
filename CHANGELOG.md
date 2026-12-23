@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.2, 2026-12-23
+
+- Pages in an older encoding (Shift_JIS, KOI8-R, ISO-8859-1, windows-1252 and
+  the rest) are read in that encoding. Their titles and descriptions came out
+  with broken characters before, because every page was read as UTF-8.
+- `--timeout` now covers the whole page. A server that sent its headers and then
+  stalled used to hang the crawl; it is now reported as `TIMEOUT`.
+
 ## 1.2.1, 2026-11-20
 
 - The npm description and `crawlcove --help` read in plain sentences, and the
