@@ -68,6 +68,11 @@ export async function fetchPage(url, opts) {
                 if (isHtml && !redirecting) {
                     body = decodeHtml(new Uint8Array(await res.arrayBuffer()), contentType);
                 }
+                else {
+                    // Never leave a body unread. When the host closes the connection on
+                    // one, undici throws outside any promise and the whole crawl dies.
+                    await res.body?.cancel();
+                }
             }
             finally {
                 clearTimeout(timer);

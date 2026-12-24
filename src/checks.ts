@@ -14,7 +14,9 @@ const REDIRECT_CHAIN_MIN_HOPS = 2
  * Before 1.2.0 both were counted, so one dead link read as "broken links: 2".
  * Missing titles and noindex count only pages that answered 2xx: an error page's
  * title or robots meta (a 404 template with noindex, say) says nothing about a
- * page you want indexed, and the dead link is already counted.
+ * page you want indexed, and the dead link is already counted. A linked PDF,
+ * image or feed has no title to miss, so only HTML pages (`h1Count` is null for
+ * everything else) count as missing one.
  */
 export function summarizeChecks(result: { pages: readonly PageResult[] }): CheckSummary {
   let brokenLinks = 0
@@ -30,7 +32,7 @@ export function summarizeChecks(result: { pages: readonly PageResult[] }): Check
     const failed = page.fetchError !== null || (page.statusCode !== null && page.statusCode >= 400)
     if (failed && !linkedBroken.has(page.url)) brokenLinks += 1
     const ok = page.statusCode !== null && page.statusCode >= 200 && page.statusCode < 300
-    if (ok && (!page.title || page.title.trim() === '')) missingTitles += 1
+    if (ok && page.h1Count !== null && (!page.title || page.title.trim() === '')) missingTitles += 1
     if (ok && page.robotsMeta !== null && /noindex/.test(page.robotsMeta)) noindex += 1
     if (page.redirectHops >= REDIRECT_CHAIN_MIN_HOPS) redirectChains += 1
   }

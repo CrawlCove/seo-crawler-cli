@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.3, 2026-12-24
+
+- A link to a PDF, image or other file no longer ends the whole crawl with
+  `ERR_ASSERTION`. It happened when the host closes the connection after each
+  response.
+- `--timeout` covers all of robots.txt. A server that sent its headers and then
+  stalled used to hang the crawl; it is now treated like any robots.txt that
+  cannot be read, and nothing is crawled.
+- Missing titles counts HTML pages only. Every linked PDF, image and feed used
+  to add one, so a site with no missing titles could still exit 1. If you set
+  `--threshold` to allow for that, you can lower it.
+
 ## 1.2.2, 2026-12-23
 
 - Pages in an older encoding (Shift_JIS, KOI8-R, ISO-8859-1, windows-1252 and
