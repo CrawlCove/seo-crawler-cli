@@ -38,7 +38,7 @@ export async function loadRobots(
   opts: { userAgent: string; timeoutMs: number }
 ): Promise<RobotsRules> {
   const robotsUrl = `${origin}/robots.txt`
-  let res: Response
+  let res: RobotsResponse
   try {
     res = await fetchFollowingRedirects(robotsUrl, opts)
   } catch {
@@ -51,7 +51,7 @@ export async function loadRobots(
   if (res.status >= 500) {
     return { isAllowed: () => false, status: res.status, source: 'server-error-disallow-all' }
   }
-  const body = res.ok ? await res.text() : ''
+  const { body } = res
   if (body.trim() === '') {
     return { isAllowed: () => true, status: res.status, source: 'no-rules-allow-all' }
   }
@@ -66,29 +66,37 @@ export async function loadRobots(
   }
 }
 
+interface RobotsResponse {
+  status: number
+  /** Empty unless the answer was 2xx. */
+  body: string
+}
+
 async function fetchFollowingRedirects(
   url: string,
   opts: { userAgent: string; timeoutMs: number }
-): Promise<Response> {
+): Promise<RobotsResponse> {
   let current = url
   for (let hop = 0; ; hop++) {
     const controller = new AbortController()
+    // Covers the body too, and no body is ever left unread: see fetchPage.
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
-    let res: Response
     try {
-      res = await fetch(current, {
+      const res = await fetch(current, {
         redirect: 'manual',
         headers: { 'user-agent': opts.userAgent },
         signal: controller.signal
       })
+      const body = res.ok ? await res.text() : ''
+      if (!res.ok) await res.body?.cancel()
+      const location = res.headers.get('location')
+      if (res.status >= 300 && res.status < 400 && location && hop < ROBOTS_REDIRECT_LIMIT) {
+        current = new URL(location, current).toString()
+        continue
+      }
+      return { status: res.status, body }
     } finally {
       clearTimeout(timer)
     }
-    const location = res.headers.get('location')
-    if (res.status >= 300 && res.status < 400 && location && hop < ROBOTS_REDIRECT_LIMIT) {
-      current = new URL(location, current).toString()
-      continue
-    }
-    return res
   }
 }

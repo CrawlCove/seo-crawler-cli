@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { loadRobots } from '../src/robots.js'
 import { FixtureServer } from './fixtureServer.js'
@@ -84,5 +86,19 @@ describe('loadRobots', () => {
     const rules = await loadRobots(base, OPTS)
     expect(rules.source).toBe('fetch-error-disallow-all')
     expect(rules.isAllowed(base + '/')).toBe(false)
+  })
+  it('gives up on a robots.txt that stalls after the headers', async () => {
+    const stalled = createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' })
+      res.write('User-agent: *')
+    })
+    await new Promise<void>((resolve) => stalled.listen(0, '127.0.0.1', resolve))
+    const { port } = stalled.address() as AddressInfo
+    server = new FixtureServer({})
+    await server.listen()
+    const rules = await loadRobots(`http://127.0.0.1:${port}`, { ...OPTS, timeoutMs: 300 })
+    stalled.closeAllConnections()
+    stalled.close()
+    expect(rules.source).toBe('fetch-error-disallow-all')
   })
 })
