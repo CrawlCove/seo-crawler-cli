@@ -6,13 +6,17 @@ export interface ParsedHtml {
   h1Count: number
   canonical: string | null
   robotsMeta: string | null
-  /** Absolute URLs, deduped, resolved against baseUrl. */
+  /** Absolute URLs, deduped, resolved against the page's <base href>, or its own address. */
   links: string[]
 }
 
 /** Parse a page's HTML for the fields the CLI's checks need. Malformed HTML is tolerated (cheerio, like a browser, does best-effort parsing). */
-export function parseHtml(html: string, baseUrl: string): ParsedHtml {
+export function parseHtml(html: string, pageUrl: string): ParsedHtml {
   const $ = cheerio.load(html)
+  // Relative links start from <base href> when the page has one, as in a browser.
+  const baseHref = $('base[href]').first().attr('href')
+  const base = baseHref === undefined ? null : resolveUrl(baseHref, pageUrl)
+  const baseUrl = base !== null && /^https?:/.test(base) ? base : pageUrl
 
   const title = $('title').first().text().trim() || null
   const metaDescription =

@@ -46,4 +46,15 @@ describe('parseHtml', () => {
     const parsed = parseHtml('<a href="/page#section">x</a>', 'https://acme.test/')
     expect(parsed.links).toEqual(['https://acme.test/page'])
   })
+
+  it('starts relative links from <base href>, as a browser does', () => {
+    const at = (base: string) =>
+      parseHtml(`<head>${base}<link rel="canonical" href="team"></head><a href="team">Team</a>`, 'https://example.com/about/us')
+    expect(at('<base href="/">').links).toEqual(['https://example.com/team'])
+    expect(at('<base href="/">').canonical).toBe('https://example.com/team')
+    expect(at('<base href="https://example.com/s/">').links).toEqual(['https://example.com/s/team'])
+    for (const none of ['', '<base target="_blank">', '<base href="">', '<base href="data:,x">']) {
+      expect(at(none).links).toEqual(['https://example.com/about/team'])
+    }
+  })
 })

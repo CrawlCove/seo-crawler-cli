@@ -4,8 +4,8 @@ export interface ParsedHtml {
     h1Count: number;
     canonical: string | null;
     robotsMeta: string | null;
-    /** Absolute URLs, deduped, resolved against baseUrl. */
+    /** Absolute URLs, deduped, resolved against the page's <base href>, or its own address. */
     links: string[];
 }
 /** Parse a page's HTML for the fields the CLI's checks need. Malformed HTML is tolerated (cheerio, like a browser, does best-effort parsing). */
-export declare function parseHtml(html: string, baseUrl: string): ParsedHtml;
+export declare function parseHtml(html: string, pageUrl: string): ParsedHtml;
