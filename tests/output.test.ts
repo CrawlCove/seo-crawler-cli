@@ -60,6 +60,13 @@ describe('toCsv', () => {
     expect(csv).toContain('"Bread, ""Fresh"" Daily"')
   })
 
+  it('guards a formula behind a space and one with a full-width sign, and leaves plain text alone', () => {
+    const cell = (title: string) => toCsv(result([page({ url: 'https://acme.test/', title })]))
+    expect(cell(' =1+1')).toContain("' =1+1")
+    expect(cell('\uFF1D1+1')).toContain("'\uFF1D1+1")
+    expect(cell('Tea = 1 pot')).not.toContain("'Tea")
+  })
+
   it('neutralizes a formula-prefixed title with a leading apostrophe', () => {
     const r = result([page({ url: 'https://acme.test/', title: '=HYPERLINK("evil")' })])
     const csv = toCsv(r)

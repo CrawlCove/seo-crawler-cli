@@ -18,7 +18,7 @@ const CSV_HEADERS = [
     'Indexable',
     'Broken internal links'
 ];
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX_RE = /^\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r]/;
 function csvCell(value) {
     if (value === null)
         return '';
