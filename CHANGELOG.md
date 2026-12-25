@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4, 2026-12-25
+
+- Relative links start from the page's `<base href>` when it has one. The crawl
+  used to work them out from the page's own address, so on a site with a base
+  tag good links on inner pages were reported as broken.
+
 ## 1.2.3, 2026-12-24
 
 - A link to a PDF, image or other file no longer ends the whole crawl with

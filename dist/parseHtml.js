@@ -1,7 +1,11 @@
 import * as cheerio from 'cheerio';
 /** Parse a page's HTML for the fields the CLI's checks need. Malformed HTML is tolerated (cheerio, like a browser, does best-effort parsing). */
-export function parseHtml(html, baseUrl) {
+export function parseHtml(html, pageUrl) {
     const $ = cheerio.load(html);
+    // Relative links start from <base href> when the page has one, as in a browser.
+    const baseHref = $('base[href]').first().attr('href');
+    const base = baseHref === undefined ? null : resolveUrl(baseHref, pageUrl);
+    const baseUrl = base !== null && /^https?:/.test(base) ? base : pageUrl;
     const title = $('title').first().text().trim() || null;
     const metaDescription = $('meta[name="description" i]').first().attr('content')?.trim() || null;
     const h1Count = $('h1').length;
