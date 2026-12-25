@@ -128,4 +128,20 @@ describe('crawlSite', () => {
       SeedBlockedByRobotsError
     )
   })
+
+  it('says when the site never answered or its robots.txt is failing, not that robots.txt disallows it', async () => {
+    server = new FixtureServer({ '/robots.txt': { status: 503, body: '' }, '/': { body: '<html></html>' } })
+    const base = await server.listen()
+    await expect(crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })).rejects.toMatchObject({
+      message: `${base}/robots.txt answered HTTP 503, which crawlers read as "stay away"`,
+      unreachable: false
+    })
+    await server.close()
+    server = new FixtureServer({})
+    await server.listen() // something for afterEach to close; the first address now refuses
+    await expect(crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })).rejects.toMatchObject({
+      message: `could not reach ${base} (ECONNREFUSED)`,
+      unreachable: true
+    })
+  })
 })

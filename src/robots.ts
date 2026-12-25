@@ -14,6 +14,8 @@ export interface RobotsRules {
   status: number | null
   /** Why the rules are what they are. Printed on stderr so a surprising result can be explained. */
   source: 'parsed' | 'not-found-allow-all' | 'no-rules-allow-all' | 'server-error-disallow-all' | 'fetch-error-disallow-all' | 'ignored'
+  /** What went wrong when the site could not be reached at all, such as ECONNREFUSED. */
+  error?: string
 }
 
 /** What `--ignore-robots` produces: every URL allowed, nothing fetched. */
@@ -41,8 +43,8 @@ export async function loadRobots(
   let res: RobotsResponse
   try {
     res = await fetchFollowingRedirects(robotsUrl, opts)
-  } catch {
-    return { isAllowed: () => false, status: null, source: 'fetch-error-disallow-all' }
+  } catch (err) {
+    return { isAllowed: () => false, status: null, source: 'fetch-error-disallow-all', error: reason(err, opts.timeoutMs) }
   }
 
   if (res.status === 404 || res.status === 410) {
@@ -64,6 +66,13 @@ export async function loadRobots(
     status: res.status,
     source: 'parsed'
   }
+}
+
+/** Node hides the useful part of a failed fetch in `cause`. */
+function reason(err: unknown, timeoutMs: number): string {
+  const e = err as { name?: string; message?: string; cause?: { code?: string; message?: string } }
+  if (e?.name === 'AbortError') return `no answer within ${timeoutMs} ms`
+  return e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'fetch failed'
 }
 
 interface RobotsResponse {

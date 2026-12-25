@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.6, 2026-12-25
+
+- `crawlcove example.com` works. It ended in a Node stack trace, because only
+  an address with `https://` was read. `localhost:3000` is read as
+  `http://localhost:3000`; it used to answer that robots.txt disallows it.
+- Something that is not an address says so in one line and exits with code 2.
+- A site that cannot be reached is reported as that, with the reason (such as
+  `ECONNREFUSED`), and so is a robots.txt that answers a server error. Both used
+  to be reported as "robots.txt disallows".
+
 ## 1.2.5, 2026-12-25
 
 - CSV output also guards a cell whose formula sits behind a space, or uses

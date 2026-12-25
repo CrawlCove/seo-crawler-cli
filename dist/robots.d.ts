@@ -6,6 +6,8 @@ export interface RobotsRules {
     status: number | null;
     /** Why the rules are what they are. Printed on stderr so a surprising result can be explained. */
     source: 'parsed' | 'not-found-allow-all' | 'no-rules-allow-all' | 'server-error-disallow-all' | 'fetch-error-disallow-all' | 'ignored';
+    /** What went wrong when the site could not be reached at all, such as ECONNREFUSED. */
+    error?: string;
 }
 /** What `--ignore-robots` produces: every URL allowed, nothing fetched. */
 export declare const ROBOTS_IGNORED: RobotsRules;

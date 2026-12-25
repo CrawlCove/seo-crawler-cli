@@ -6,10 +6,18 @@ import { loadRobots, ROBOTS_IGNORED } from './robots.js';
 /** Thrown when robots.txt disallows the seed URL itself, so there is nothing the crawl may fetch. */
 export class SeedBlockedByRobotsError extends Error {
     seedUrl;
-    constructor(seedUrl) {
-        super(`robots.txt disallows ${seedUrl} for this crawler`);
+    /** True when the site never answered, so robots.txt had no say in it. */
+    unreachable;
+    constructor(seedUrl, robots) {
+        const origin = new URL(seedUrl).origin;
+        super(robots?.source === 'fetch-error-disallow-all'
+            ? `could not reach ${origin} (${robots.error ?? 'fetch failed'})`
+            : robots?.source === 'server-error-disallow-all'
+                ? `${origin}/robots.txt answered HTTP ${robots.status}, which crawlers read as "stay away"`
+                : `robots.txt disallows ${seedUrl} for this crawler`);
         this.seedUrl = seedUrl;
         this.name = 'SeedBlockedByRobotsError';
+        this.unreachable = robots?.source === 'fetch-error-disallow-all';
     }
 }
 const { version: PKG_VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -38,7 +46,7 @@ export async function crawlSite(seedUrl, opts) {
     const origin = new URL(seedUrl).origin;
     const robots = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts);
     if (!robots.isAllowed(seedUrl))
-        throw new SeedBlockedByRobotsError(seedUrl);
+        throw new SeedBlockedByRobotsError(seedUrl, robots);
     const visited = new Set([seedUrl]);
     const queue = [seedUrl];
     const records = [];
