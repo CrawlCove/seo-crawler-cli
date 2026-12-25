@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from 'node:fs'
 import { Command } from 'commander'
+import { NotAnAddressError, startUrl } from './address.js'
 import { crawlSite, DEFAULT_CRAWL_OPTIONS, SeedBlockedByRobotsError } from './crawl.js'
 import { shouldFail } from './checks.js'
 import { toCsv, toJson } from './output.js'
@@ -21,7 +22,7 @@ program
 program
   .command('crawl', { isDefault: true })
   .description('Crawl a site from <url> and report every page (default command: `crawlcove <url>` works too)')
-  .argument('<url>', 'URL to start crawling from')
+  .argument('<url>', 'URL to start crawling from, such as https://example.com, example.com or localhost:3000')
   .option('-o, --output <format>', 'json or csv', 'json')
   .option(
     '--file <path>',
@@ -42,7 +43,17 @@ program
     ALL_FAIL_ON_CHECKS.join(',')
   )
   .option('--threshold <n>', 'exit non-zero once the selected checks total this many issues', '1')
-  .action(async (url: string, opts) => {
+  .action(async (typed: string, opts) => {
+    let url: string
+    try {
+      url = startUrl(typed)
+    } catch (err) {
+      if (!(err instanceof NotAnAddressError)) throw err
+      console.error(`crawlcove: ${err.message}`)
+      process.exitCode = 2
+      return
+    }
+
     const failOn: FailOnCheck[] =
       opts.failOn === 'none'
         ? []
@@ -68,7 +79,7 @@ program
       if (err instanceof SeedBlockedByRobotsError) {
         console.error(
           `crawlcove: ${err.message}. Nothing was fetched. ` +
-            `If you own this site, re-run with --ignore-robots.`
+            (err.unreachable ? 'Check the address, and that the site is up.' : 'If you own this site, re-run with --ignore-robots.')
         )
         process.exitCode = 2
         return

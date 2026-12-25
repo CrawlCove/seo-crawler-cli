@@ -1,3 +1,4 @@
+import { type RobotsRules } from './robots.js';
 import type { CrawlResult } from './types.js';
 export interface CrawlOptions {
     maxPages: number;
@@ -11,7 +12,9 @@ export interface CrawlOptions {
 /** Thrown when robots.txt disallows the seed URL itself, so there is nothing the crawl may fetch. */
 export declare class SeedBlockedByRobotsError extends Error {
     readonly seedUrl: string;
-    constructor(seedUrl: string);
+    /** True when the site never answered, so robots.txt had no say in it. */
+    readonly unreachable: boolean;
+    constructor(seedUrl: string, robots?: Pick<RobotsRules, 'source' | 'status' | 'error'>);
 }
 /**
  * The product token `crawlcove-cli` is what robots.txt parsers match on (they

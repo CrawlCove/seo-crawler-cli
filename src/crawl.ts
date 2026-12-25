@@ -17,9 +17,19 @@ export interface CrawlOptions {
 
 /** Thrown when robots.txt disallows the seed URL itself, so there is nothing the crawl may fetch. */
 export class SeedBlockedByRobotsError extends Error {
-  constructor(public readonly seedUrl: string) {
-    super(`robots.txt disallows ${seedUrl} for this crawler`)
+  /** True when the site never answered, so robots.txt had no say in it. */
+  readonly unreachable: boolean
+  constructor(public readonly seedUrl: string, robots?: Pick<RobotsRules, 'source' | 'status' | 'error'>) {
+    const origin = new URL(seedUrl).origin
+    super(
+      robots?.source === 'fetch-error-disallow-all'
+        ? `could not reach ${origin} (${robots.error ?? 'fetch failed'})`
+        : robots?.source === 'server-error-disallow-all'
+          ? `${origin}/robots.txt answered HTTP ${robots.status}, which crawlers read as "stay away"`
+          : `robots.txt disallows ${seedUrl} for this crawler`
+    )
     this.name = 'SeedBlockedByRobotsError'
+    this.unreachable = robots?.source === 'fetch-error-disallow-all'
   }
 }
 
@@ -58,7 +68,7 @@ interface FetchedRecord {
 export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<CrawlResult> {
   const origin = new URL(seedUrl).origin
   const robots: RobotsRules = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts)
-  if (!robots.isAllowed(seedUrl)) throw new SeedBlockedByRobotsError(seedUrl)
+  if (!robots.isAllowed(seedUrl)) throw new SeedBlockedByRobotsError(seedUrl, robots)
 
   const visited = new Set<string>([seedUrl])
   const queue: string[] = [seedUrl]

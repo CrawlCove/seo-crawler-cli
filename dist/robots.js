@@ -21,8 +21,8 @@ export async function loadRobots(origin, opts) {
     try {
         res = await fetchFollowingRedirects(robotsUrl, opts);
     }
-    catch {
-        return { isAllowed: () => false, status: null, source: 'fetch-error-disallow-all' };
+    catch (err) {
+        return { isAllowed: () => false, status: null, source: 'fetch-error-disallow-all', error: reason(err, opts.timeoutMs) };
     }
     if (res.status === 404 || res.status === 410) {
         return { isAllowed: () => true, status: res.status, source: 'not-found-allow-all' };
@@ -42,6 +42,13 @@ export async function loadRobots(origin, opts) {
         status: res.status,
         source: 'parsed'
     };
+}
+/** Node hides the useful part of a failed fetch in `cause`. */
+function reason(err, timeoutMs) {
+    const e = err;
+    if (e?.name === 'AbortError')
+        return `no answer within ${timeoutMs} ms`;
+    return e?.cause?.code ?? e?.cause?.message ?? e?.message ?? 'fetch failed';
 }
 async function fetchFollowingRedirects(url, opts) {
     let current = url;
