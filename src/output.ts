@@ -22,7 +22,7 @@ const CSV_HEADERS = [
   'Broken internal links'
 ] as const
 
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/
+const FORMULA_PREFIX_RE = /^\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r]/
 
 function csvCell(value: string | number | boolean | null): string {
   if (value === null) return ''

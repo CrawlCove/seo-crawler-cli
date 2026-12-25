@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.5, 2026-12-25
+
+- CSV output also guards a cell whose formula sits behind a space, or uses
+  full-width signs, so a crawled title cannot run when the file is opened in a
+  spreadsheet. Same rule as the Crawl Cove desktop app.
+
 ## 1.2.4, 2026-12-25
 
 - Relative links start from the page's `<base href>` when it has one. The crawl
