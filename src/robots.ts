@@ -58,7 +58,7 @@ export async function loadRobots(
     return { isAllowed: () => true, status: res.status, source: 'no-rules-allow-all' }
   }
 
-  const parser = robotsParser(robotsUrl, body)
+  const parser = robotsParser(robotsUrl, onlyRules(body))
   return {
     // `?? true`: the parser has no opinion on a URL off its own origin; the
     // crawler only asks about same-origin URLs, so this is a defensive default.
@@ -66,6 +66,24 @@ export async function loadRobots(
     status: res.status,
     source: 'parsed'
   }
+}
+
+/**
+ * The file with every line that is not User-agent, Allow or Disallow emptied. Such a line
+ * does not end a list of user agents (RFC 9309, 2.2.4), but robots-parser ends one at a
+ * Crawl-delay or Sitemap line, and then a rule meant for both crawlers reaches only the second.
+ */
+export function onlyRules(body: string): string {
+  let open = false
+  const lines = body.split(/\r\n|\r|\n/).map((raw) => {
+    const field = /^\uFEFF?\s*(user-agent|allow|disallow)\s*:/i.exec(raw)?.[1]
+    if (field === undefined) return ''
+    open = field.toLowerCase() === 'user-agent'
+    return raw
+  })
+  // A last group without a rule may fetch everything; robots-parser would forget it and use *.
+  if (open) lines.push('Disallow:')
+  return lines.join('\n')
 }
 
 /** Node hides the useful part of a failed fetch in `cause`. */

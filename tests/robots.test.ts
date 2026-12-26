@@ -1,7 +1,8 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { loadRobots } from '../src/robots.js'
+import robotsParserModule from 'robots-parser'
+import { loadRobots, onlyRules } from '../src/robots.js'
 import { FixtureServer } from './fixtureServer.js'
 
 const OPTS = { userAgent: 'crawlcove-cli/1.0 (+https://github.com/CrawlCove/seo-crawler-cli)', timeoutMs: 2000 }
@@ -100,5 +101,19 @@ describe('loadRobots', () => {
     stalled.closeAllConnections()
     stalled.close()
     expect(rules.source).toBe('fetch-error-disallow-all')
+  })
+})
+
+describe('onlyRules', () => {
+  const parser = robotsParserModule as unknown as (url: string, body: string) => { isAllowed(url: string, ua?: string): boolean | undefined }
+  const allowed = (body: string, ua: string) => parser('https://a.test/robots.txt', onlyRules(body)).isAllowed('https://a.test/x/', ua)
+
+  it('keeps both crawlers in one group across a Crawl-delay or Sitemap line', () => {
+    const body = 'User-agent: *\nCrawl-delay: 5\nSitemap: https://a.test/s.xml\n\nUser-agent: OtherBot\nDisallow: /x/\n'
+    expect([allowed(body, 'crawlcove-cli'), allowed(body, 'OtherBot')]).toEqual([false, false])
+  })
+  it('keeps a last group that has no rule', () => {
+    const body = '\uFEFFUser-agent: *\r\nDisallow: /\r\n\r\nUser-agent: crawlcove-cli\r\nCrawl-delay: 5\r\n'
+    expect([allowed(body, 'crawlcove-cli'), allowed(body, 'OtherBot')]).toEqual([true, false])
   })
 })

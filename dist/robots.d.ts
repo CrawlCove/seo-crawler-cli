@@ -27,3 +27,9 @@ export declare function loadRobots(origin: string, opts: {
     userAgent: string;
     timeoutMs: number;
 }): Promise<RobotsRules>;
+/**
+ * The file with every line that is not User-agent, Allow or Disallow emptied. Such a line
+ * does not end a list of user agents (RFC 9309, 2.2.4), but robots-parser ends one at a
+ * Crawl-delay or Sitemap line, and then a rule meant for both crawlers reaches only the second.
+ */
+export declare function onlyRules(body: string): string;
