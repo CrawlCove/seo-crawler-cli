@@ -11,7 +11,14 @@ export function parseHtml(html, pageUrl) {
     const h1Count = $('h1').length;
     const canonicalHref = $('link[rel="canonical" i]').first().attr('href');
     const canonical = canonicalHref ? resolveUrl(canonicalHref, baseUrl) : null;
-    const robotsMeta = $('meta[name="robots" i]').first().attr('content')?.trim().toLowerCase() || null;
+    // A plugin and a theme can each write one, and the second may be the noindex.
+    const metas = (name) => $(`meta[name="${name}" i]`)
+        .map((_, el) => $(el).attr('content')?.trim().toLowerCase())
+        .get()
+        .filter((content) => content !== '')
+        .join(', ') || null;
+    const robotsMeta = metas('robots');
+    const googlebotMeta = metas('googlebot');
     const links = new Set();
     $('a[href]').each((_, el) => {
         const href = $(el).attr('href');
@@ -21,7 +28,7 @@ export function parseHtml(html, pageUrl) {
         if (resolved)
             links.add(resolved);
     });
-    return { title, metaDescription, h1Count, canonical, robotsMeta, links: [...links] };
+    return { title, metaDescription, h1Count, canonical, robotsMeta, googlebotMeta, links: [...links] };
 }
 function resolveUrl(href, baseUrl) {
     const trimmed = href.trim();

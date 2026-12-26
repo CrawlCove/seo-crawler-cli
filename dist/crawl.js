@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { summarizeChecks } from './checks.js';
 import { fetchPage } from './fetchPage.js';
 import { parseHtml } from './parseHtml.js';
+import { isNoindex, noindexHeaderEverywhere } from './noindex.js';
 import { loadRobots, ROBOTS_IGNORED } from './robots.js';
 /** Thrown when robots.txt disallows the seed URL itself, so there is nothing the crawl may fetch. */
 export class SeedBlockedByRobotsError extends Error {
@@ -117,6 +118,7 @@ export async function crawlSite(seedUrl, opts) {
         truncated,
         robotsIgnored: opts.ignoreRobots,
         robotsBlocked,
+        noindexHeaderEverywhere: noindexHeaderEverywhere(pages),
         summary: summarizeChecks({ pages }),
         pages
     };
@@ -149,6 +151,8 @@ async function fetchOne(url, opts) {
                 h1Count: null,
                 canonical: null,
                 robotsMeta: null,
+                googlebotMeta: null,
+                xRobotsTag: raw.xRobotsTag,
                 indexable: false,
                 brokenInternalLinks: []
             },
@@ -156,7 +160,7 @@ async function fetchOne(url, opts) {
         };
     }
     const parsed = parseHtml(raw.body, raw.finalUrl);
-    const isNoindex = parsed.robotsMeta !== null && /noindex/.test(parsed.robotsMeta);
+    const directives = { robotsMeta: parsed.robotsMeta, googlebotMeta: parsed.googlebotMeta, xRobotsTag: raw.xRobotsTag };
     return {
         page: {
             url,
@@ -170,8 +174,8 @@ async function fetchOne(url, opts) {
             metaLength: parsed.metaDescription?.length ?? null,
             h1Count: parsed.h1Count,
             canonical: parsed.canonical,
-            robotsMeta: parsed.robotsMeta,
-            indexable: raw.statusCode === 200 && !isNoindex,
+            ...directives,
+            indexable: raw.statusCode === 200 && !isNoindex(directives),
             brokenInternalLinks: []
         },
         internalLinks: parsed.links

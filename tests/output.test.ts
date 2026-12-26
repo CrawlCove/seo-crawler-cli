@@ -16,6 +16,8 @@ function page(overrides: Partial<PageResult> & { url: string }): PageResult {
     h1Count: overrides.h1Count ?? 1,
     canonical: overrides.canonical ?? null,
     robotsMeta: overrides.robotsMeta ?? null,
+    googlebotMeta: overrides.googlebotMeta ?? null,
+    xRobotsTag: overrides.xRobotsTag ?? null,
     indexable: overrides.indexable ?? true,
     brokenInternalLinks: overrides.brokenInternalLinks ?? []
   }

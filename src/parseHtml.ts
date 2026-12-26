@@ -6,6 +6,7 @@ export interface ParsedHtml {
   h1Count: number
   canonical: string | null
   robotsMeta: string | null
+  googlebotMeta: string | null
   /** Absolute URLs, deduped, resolved against the page's <base href>, or its own address. */
   links: string[]
 }
@@ -24,7 +25,15 @@ export function parseHtml(html: string, pageUrl: string): ParsedHtml {
   const h1Count = $('h1').length
   const canonicalHref = $('link[rel="canonical" i]').first().attr('href')
   const canonical = canonicalHref ? resolveUrl(canonicalHref, baseUrl) : null
-  const robotsMeta = $('meta[name="robots" i]').first().attr('content')?.trim().toLowerCase() || null
+  // A plugin and a theme can each write one, and the second may be the noindex.
+  const metas = (name: string): string | null =>
+    $(`meta[name="${name}" i]`)
+      .map((_, el) => $(el).attr('content')?.trim().toLowerCase())
+      .get()
+      .filter((content) => content !== '')
+      .join(', ') || null
+  const robotsMeta = metas('robots')
+  const googlebotMeta = metas('googlebot')
 
   const links = new Set<string>()
   $('a[href]').each((_, el) => {
@@ -34,7 +43,7 @@ export function parseHtml(html: string, pageUrl: string): ParsedHtml {
     if (resolved) links.add(resolved)
   })
 
-  return { title, metaDescription, h1Count, canonical, robotsMeta, links: [...links] }
+  return { title, metaDescription, h1Count, canonical, robotsMeta, googlebotMeta, links: [...links] }
 }
 
 function resolveUrl(href: string, baseUrl: string): string | null {

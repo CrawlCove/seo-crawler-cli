@@ -1,3 +1,4 @@
+import { headerSaysNoindex, metaSaysNoindex, noindexHeaderEverywhere } from './noindex.js'
 import type { CheckSummary, FailOnCheck, PageResult } from './types.js'
 
 export type { CheckSummary } from './types.js'
@@ -24,6 +25,7 @@ export function summarizeChecks(result: { pages: readonly PageResult[] }): Check
   let noindex = 0
   let redirectChains = 0
 
+  const everywhere = noindexHeaderEverywhere(result.pages)
   const linkedBroken = new Set<string>()
   for (const page of result.pages) for (const href of page.brokenInternalLinks) linkedBroken.add(href)
 
@@ -33,7 +35,8 @@ export function summarizeChecks(result: { pages: readonly PageResult[] }): Check
     if (failed && !linkedBroken.has(page.url)) brokenLinks += 1
     const ok = page.statusCode !== null && page.statusCode >= 200 && page.statusCode < 300
     if (ok && page.h1Count !== null && (!page.title || page.title.trim() === '')) missingTitles += 1
-    if (ok && page.robotsMeta !== null && /noindex/.test(page.robotsMeta)) noindex += 1
+    // A PDF or feed with the header was hidden on purpose, so only HTML pages count.
+    if (ok && (metaSaysNoindex(page) || (!everywhere && page.h1Count !== null && headerSaysNoindex(page.xRobotsTag)))) noindex += 1
     if (page.redirectHops >= REDIRECT_CHAIN_MIN_HOPS) redirectChains += 1
   }
 

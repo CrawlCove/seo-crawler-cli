@@ -4,6 +4,7 @@ export interface ParsedHtml {
     h1Count: number;
     canonical: string | null;
     robotsMeta: string | null;
+    googlebotMeta: string | null;
     /** Absolute URLs, deduped, resolved against the page's <base href>, or its own address. */
     links: string[];
 }

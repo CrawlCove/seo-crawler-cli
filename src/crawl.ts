@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { summarizeChecks } from './checks.js'
 import { fetchPage } from './fetchPage.js'
 import { parseHtml } from './parseHtml.js'
+import { isNoindex, noindexHeaderEverywhere } from './noindex.js'
 import { loadRobots, ROBOTS_IGNORED, type RobotsRules } from './robots.js'
 import type { CrawlResult, PageResult } from './types.js'
 
@@ -142,6 +143,7 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
     truncated,
     robotsIgnored: opts.ignoreRobots,
     robotsBlocked,
+    noindexHeaderEverywhere: noindexHeaderEverywhere(pages),
     summary: summarizeChecks({ pages }),
     pages
   }
@@ -176,6 +178,8 @@ async function fetchOne(url: string, opts: CrawlOptions): Promise<FetchedRecord>
         h1Count: null,
         canonical: null,
         robotsMeta: null,
+        googlebotMeta: null,
+        xRobotsTag: raw.xRobotsTag,
         indexable: false,
         brokenInternalLinks: []
       },
@@ -184,7 +188,7 @@ async function fetchOne(url: string, opts: CrawlOptions): Promise<FetchedRecord>
   }
 
   const parsed = parseHtml(raw.body, raw.finalUrl)
-  const isNoindex = parsed.robotsMeta !== null && /noindex/.test(parsed.robotsMeta)
+  const directives = { robotsMeta: parsed.robotsMeta, googlebotMeta: parsed.googlebotMeta, xRobotsTag: raw.xRobotsTag }
   return {
     page: {
       url,
@@ -198,8 +202,8 @@ async function fetchOne(url: string, opts: CrawlOptions): Promise<FetchedRecord>
       metaLength: parsed.metaDescription?.length ?? null,
       h1Count: parsed.h1Count,
       canonical: parsed.canonical,
-      robotsMeta: parsed.robotsMeta,
-      indexable: raw.statusCode === 200 && !isNoindex,
+      ...directives,
+      indexable: raw.statusCode === 200 && !isNoindex(directives),
       brokenInternalLinks: []
     },
     internalLinks: parsed.links
