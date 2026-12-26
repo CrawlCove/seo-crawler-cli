@@ -88,10 +88,15 @@ JSON output is one object per crawled page (see
 the full field reference; this CLI's field names match it where it checks the
 same thing). CSV output is the same data as RFC 4180 CSV.
 
+## Noindex
+
+A page counts as noindex when a `robots` or `googlebot` meta tag or the
+`X-Robots-Tag` response header says `noindex` or `none`. Vercel and Netlify send
+that header on every page of a preview address. When every page has it, the crawler
+says so and does not count it, so a CI job on a preview still passes.
+
 ## Limitations (v1)
 
-- Noindex detection reads only the `<meta name="robots">` tag, not the
-  `X-Robots-Tag` response header.
 - Follows same-origin links only, with no scoping to a URL prefix yet.
 - Ignores `Crawl-delay`; use `--concurrency 1` on sites that ask for one.
 

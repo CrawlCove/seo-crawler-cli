@@ -19,7 +19,9 @@ const CSV_HEADERS = [
   'Canonical',
   'Robots meta',
   'Indexable',
-  'Broken internal links'
+  'Broken internal links',
+  'Googlebot meta',
+  'X-Robots-Tag'
 ] as const
 
 const FORMULA_PREFIX_RE = /^\s*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]|^[\t\r]/
@@ -51,7 +53,9 @@ export function toCsv(result: CrawlResult): string {
         p.canonical,
         p.robotsMeta,
         p.indexable,
-        p.brokenInternalLinks.join('; ') || null
+        p.brokenInternalLinks.join('; ') || null,
+        p.googlebotMeta,
+        p.xRobotsTag
       ]
         .map(csvCell)
         .join(',')

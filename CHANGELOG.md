@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.8, 2026-12-26
+
+- A noindex is found wherever Google reads it: in a second `robots` meta tag, in
+  a `googlebot` meta tag, in the `X-Robots-Tag` response header, and written as
+  `none`. Only the first `robots` tag was read before, so a page hidden by a
+  plugin's second tag passed.
+- When every page sends the noindex header, as Vercel and Netlify do on preview
+  addresses, the CLI says so and does not count it. A CI job on a preview still
+  passes.
+- The JSON has new fields: `googlebotMeta` and `xRobotsTag` for each page, and
+  `noindexHeaderEverywhere` for the crawl. The CSV has two new columns at the end.
+
 ## 1.2.7, 2026-12-26
 
 - A start address that redirects to the same site under another spelling is

@@ -86,6 +86,7 @@ export async function fetchPage(url, opts) {
                 redirectHops: hops,
                 fetchError: message === 'AbortError' ? 'TIMEOUT' : message,
                 contentType: null,
+                xRobotsTag: null,
                 body: null
             };
         }
@@ -98,6 +99,7 @@ export async function fetchPage(url, opts) {
                     redirectHops: hops,
                     fetchError: 'TOO_MANY_REDIRECTS',
                     contentType: null,
+                    xRobotsTag: null,
                     body: null
                 };
             }
@@ -110,6 +112,7 @@ export async function fetchPage(url, opts) {
             redirectHops: hops,
             fetchError: null,
             contentType,
+            xRobotsTag: res.headers.get('x-robots-tag'),
             body
         };
     }

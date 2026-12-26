@@ -13,8 +13,13 @@ export interface PageResult {
   metaLength: number | null
   h1Count: number | null
   canonical: string | null
+  /** Every `<meta name="robots">` on the page, joined with ", ". Google obeys the strictest of them. */
   robotsMeta: string | null
-  /** Derived: HTTP 200 and not noindex. Only the robots meta tag is read; the CLI does not read the X-Robots-Tag response header yet. */
+  /** The same for `<meta name="googlebot">`, which only Google reads. */
+  googlebotMeta: string | null
+  /** The X-Robots-Tag response header as sent. */
+  xRobotsTag: string | null
+  /** Derived: HTTP 200 and not noindex, by either meta tag or the header. */
   indexable: boolean
   /** Same-origin links found on the page that this crawl also visited and got a 4xx/5xx or fetch error for. */
   brokenInternalLinks: string[]
@@ -43,6 +48,8 @@ export interface CrawlResult {
   robotsIgnored: boolean
   /** Same-origin URLs discovered but never fetched because robots.txt disallows them for this crawler. */
   robotsBlocked: string[]
+  /** True when every page sends an X-Robots-Tag noindex. Hosts do that to preview addresses, so `summary.noindex` leaves those out. */
+  noindexHeaderEverywhere: boolean
   /** Issue counts across `pages`, so consumers (crawlcove-action, dashboards) need not re-derive them. */
   summary: CheckSummary
   pages: PageResult[]

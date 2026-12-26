@@ -12,6 +12,8 @@ export interface RawFetchResult {
     redirectHops: number;
     fetchError: string | null;
     contentType: string | null;
+    /** The X-Robots-Tag header of the final answer. */
+    xRobotsTag: string | null;
     body: string | null;
 }
 /**

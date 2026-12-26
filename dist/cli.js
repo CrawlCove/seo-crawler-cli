@@ -89,6 +89,10 @@ program
     else if (result.siteOrigin !== new URL(url).origin) {
         console.error(`\ncrawlcove: ${url} redirects to ${result.siteOrigin}, so that is the site crawled.`);
     }
+    if (result.noindexHeaderEverywhere) {
+        console.error('\ncrawlcove: every page sends the header X-Robots-Tag: noindex, so none of them can appear in Google. ' +
+            'That is normal on a preview address and is not counted below. On a live site, remove it.');
+    }
     const summary = result.summary;
     const robotsNote = result.robotsIgnored
         ? ' robots.txt ignored (--ignore-robots).'

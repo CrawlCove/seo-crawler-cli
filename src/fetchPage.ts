@@ -47,6 +47,8 @@ export interface RawFetchResult {
   redirectHops: number
   fetchError: string | null
   contentType: string | null
+  /** The X-Robots-Tag header of the final answer. */
+  xRobotsTag: string | null
   body: string | null
 }
 
@@ -99,6 +101,7 @@ export async function fetchPage(
         redirectHops: hops,
         fetchError: message === 'AbortError' ? 'TIMEOUT' : message,
         contentType: null,
+        xRobotsTag: null,
         body: null
       }
     }
@@ -112,6 +115,7 @@ export async function fetchPage(
           redirectHops: hops,
           fetchError: 'TOO_MANY_REDIRECTS',
           contentType: null,
+          xRobotsTag: null,
           body: null
         }
       }
@@ -125,6 +129,7 @@ export async function fetchPage(
       redirectHops: hops,
       fetchError: null,
       contentType,
+      xRobotsTag: res.headers.get('x-robots-tag'),
       body
     }
   }

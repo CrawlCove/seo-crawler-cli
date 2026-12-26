@@ -53,6 +53,39 @@ describe('crawlSite', () => {
     expect(result.truncated).toBe(true)
   })
 
+  it('counts a noindex from a second robots tag, a googlebot tag or the response header', async () => {
+    const page = (head: string) => `<html><head><title>T</title>${head}</head><body></body></html>`
+    server = new FixtureServer({
+      '/': { body: page('').replace('<body>', '<body><a href="/second">a</a><a href="/googlebot">b</a><a href="/header">c</a><a href="/file.pdf">d</a><a href="/other">e</a>') },
+      '/second': { body: page('<meta name="robots" content="index, follow"><meta name="robots" content="noindex">') },
+      '/googlebot': { body: page('<meta name="googlebot" content="none">') },
+      '/header': { body: page(''), headers: { 'x-robots-tag': 'noindex' } },
+      '/other': { body: page('<meta name="robots" content="max-image-preview: none">'), headers: { 'x-robots-tag': 'otherbot: noindex, nofollow' } },
+      '/file.pdf': { body: '%PDF', headers: { 'content-type': 'application/pdf', 'x-robots-tag': 'noindex' } }
+    })
+    const base = await server.listen()
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    const at = (path: string) => result.pages.find((p) => p.url === base + path)!
+    expect(result.summary.noindex).toBe(3)
+    expect(result.noindexHeaderEverywhere).toBe(false)
+    expect(['/', '/second', '/googlebot', '/header', '/other'].map((path) => at(path).indexable)).toEqual([true, false, false, false, true])
+    expect(at('/second').robotsMeta).toBe('index, follow, noindex')
+    expect(at('/googlebot').googlebotMeta).toBe('none')
+    expect(at('/header').xRobotsTag).toBe('noindex')
+  })
+
+  it('does not fail a preview address whose host sends the noindex header on every page', async () => {
+    const headers = { 'x-robots-tag': 'noindex' }
+    server = new FixtureServer({
+      '/': { body: '<html><head><title>T</title></head><body><a href="/a">a</a></body></html>', headers },
+      '/a': { body: '<html><head><title>A</title><meta name="robots" content="noindex"></head><body></body></html>', headers }
+    })
+    const result = await crawlSite((await server.listen()) + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    expect(result.noindexHeaderEverywhere).toBe(true)
+    // The page's own tag still counts: the host did not write that one.
+    expect(result.summary.noindex).toBe(1)
+  })
+
   it('marks a page as noindex-aware indexable=false, and flags links pointing at broken pages', async () => {
     server = new FixtureServer({
       '/': {
