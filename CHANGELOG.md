@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- robots.txt: a `Crawl-delay` or `Sitemap` line between two `User-agent` lines no longer ends the
+  group (RFC 9309, 2.2.4). A rule for both crawlers reached only the second one.
+
 ## 1.2.8, 2026-12-26
 
 - A noindex is found wherever Google reads it: in a second `robots` meta tag, in
