@@ -82,6 +82,13 @@ program
     else {
         process.stdout.write(text);
     }
+    if (result.redirectedOffSite) {
+        console.error(`\ncrawlcove: ${url} redirects to another site, ${result.redirectedOffSite}, so only that one page was checked. ` +
+            'To crawl that site, start from its address.');
+    }
+    else if (result.siteOrigin !== new URL(url).origin) {
+        console.error(`\ncrawlcove: ${url} redirects to ${result.siteOrigin}, so that is the site crawled.`);
+    }
     const summary = result.summary;
     const robotsNote = result.robotsIgnored
         ? ' robots.txt ignored (--ignore-robots).'

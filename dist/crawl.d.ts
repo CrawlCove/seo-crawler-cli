@@ -25,8 +25,16 @@ export declare class SeedBlockedByRobotsError extends Error {
 export declare const DEFAULT_USER_AGENT: string;
 export declare const DEFAULT_CRAWL_OPTIONS: CrawlOptions;
 /**
+ * Whether two addresses are the same site under another spelling: http or
+ * https, with or without www, or another port. A start address may redirect
+ * between those. Anywhere else is another site (a login service, a parked
+ * domain) that nobody asked to crawl.
+ */
+export declare function isSameSite(a: string, b: string): boolean;
+/**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
- * `opts.maxPages`. robots.txt is fetched first and a disallowed URL is never
+ * `opts.maxPages`. A start address that redirects to the same site under
+ * another spelling (example.com to https://www.example.com) is crawled there. robots.txt is fetched first and a disallowed URL is never
  * fetched (it is listed in `robotsBlocked` instead) unless `opts.ignoreRobots`.
  * Throws SeedBlockedByRobotsError when the seed itself is disallowed.
  */

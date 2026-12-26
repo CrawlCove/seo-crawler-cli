@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { crawlSite, DEFAULT_CRAWL_OPTIONS, SeedBlockedByRobotsError } from '../src/crawl.js'
+import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, SeedBlockedByRobotsError } from '../src/crawl.js'
 import { FixtureServer } from './fixtureServer.js'
 
 const NOW = () => new Date('2026-09-24T09:00:00.000Z')
@@ -143,5 +143,51 @@ describe('crawlSite', () => {
       message: `could not reach ${base} (ECONNREFUSED)`,
       unreachable: true
     })
+  })
+
+  it('crawls the site its start address redirects to, reading that robots.txt', async () => {
+    server = new FixtureServer({
+      '/': { body: '<html><head><title>Home</title></head><body><a href="/">Home</a><a href="/about">About</a><a href="/private">Private</a></body></html>' },
+      '/about': { body: '<html><head><title>About</title></head><body><a href="/gone">Gone</a></body></html>' },
+      '/robots.txt': { headers: { 'content-type': 'text/plain' }, body: 'User-agent: *\nDisallow: /private' }
+    })
+    const base = await server.listen()
+    const typed = new FixtureServer({ '/': { status: 301, headers: { location: base + '/' } } })
+    const start = await typed.listen()
+    try {
+      const result = await crawlSite(start + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+      expect(result.siteOrigin).toBe(base)
+      expect(result.redirectedOffSite).toBeNull()
+      expect(result.pages.map((p) => p.url)).toEqual([start + '/', base + '/about', base + '/gone'])
+      expect(result.robotsBlocked).toEqual([base + '/private'])
+      expect(result.summary.brokenLinks).toBe(1)
+    } finally {
+      await typed.close()
+    }
+  })
+
+  it('does not crawl another site its start address redirects to, and says where it went', async () => {
+    server = new FixtureServer({
+      '/login': { body: '<html><head><title>Sign in</title></head><body><a href="/help">Help</a></body></html>' }
+    })
+    const elsewhere = (await server.listen()).replace('127.0.0.1', 'localhost')
+    const typed = new FixtureServer({ '/': { status: 302, headers: { location: elsewhere + '/login' } } })
+    const start = await typed.listen()
+    try {
+      const result = await crawlSite(start + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+      expect(result.pageCount).toBe(1)
+      expect(result.redirectedOffSite).toBe(elsewhere + '/login')
+      expect(result.siteOrigin).toBe(start)
+    } finally {
+      await typed.close()
+    }
+  })
+})
+
+describe('isSameSite', () => {
+  it('knows the same site under another spelling', () => {
+    expect(isSameSite('http://example.com/', 'https://www.example.com/en/')).toBe(true)
+    expect(isSameSite('https://example.com/', 'https://shop.example.com/')).toBe(false)
+    expect(isSameSite('https://example.com/', 'https://login.example.org/')).toBe(false)
   })
 })

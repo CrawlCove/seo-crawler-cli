@@ -29,6 +29,10 @@ export interface CheckSummary {
 /** One crawl's full result set. */
 export interface CrawlResult {
     seedUrl: string;
+    /** The origin that was crawled. Differs from the start address when that redirects, such as example.com to https://www.example.com. */
+    siteOrigin: string;
+    /** Where the start address redirected when that is another site. It is not crawled, so only the one page was checked. */
+    redirectedOffSite: string | null;
     crawledAt: string;
     maxPages: number;
     pageCount: number;
