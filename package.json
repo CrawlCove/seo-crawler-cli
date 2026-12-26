@@ -1,6 +1,6 @@
 {
   "name": "crawlcove",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "description": "Headless SEO crawler CLI that checks status codes, redirect chains, titles, meta descriptions, H1s, canonicals, noindex and broken internal links from the command line or CI.",
   "type": "module",
   "main": "dist/index.js",

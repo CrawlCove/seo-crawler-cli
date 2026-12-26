@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.7, 2026-12-26
+
+- A start address that redirects to the same site under another spelling is
+  crawled there: `crawlcove example.com` for a site that lives at
+  `https://www.example.com`. It used to check one page, report no problems and
+  exit 0, so a CI job could pass without the site being crawled. The new address
+  has its own robots.txt, which is read too.
+- A start address that redirects to another site, such as a login service, is
+  still not followed. The CLI now says so.
+- The JSON has two new fields: `siteOrigin`, the origin that was crawled, and
+  `redirectedOffSite`.
+
 ## 1.2.6, 2026-12-25
 
 - `crawlcove example.com` works. It ended in a Node stack trace, because only
