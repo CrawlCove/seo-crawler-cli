@@ -21,7 +21,7 @@ export interface PageResult {
     xRobotsTag: string | null;
     /** Derived: HTTP 200 and not noindex, by either meta tag or the header. */
     indexable: boolean;
-    /** Same-origin links found on the page that this crawl also visited and got a 4xx/5xx or fetch error for. */
+    /** Same-origin links found on the page that this crawl also visited and got an error or no answer for. Pages that refused the crawler are in `refused` instead. */
     brokenInternalLinks: string[];
 }
 /** Per-category issue counts for one crawl. The CLI decides its exit code on these numbers. */
@@ -46,6 +46,8 @@ export interface CrawlResult {
     robotsIgnored: boolean;
     /** Same-origin URLs discovered but never fetched because robots.txt disallows them for this crawler. */
     robotsBlocked: string[];
+    /** Pages that answered 401, 403, 418 or 429: they turned the crawler away, so they were not checked and are not counted as broken. */
+    refused: string[];
     /** True when every page sends an X-Robots-Tag noindex. Hosts do that to preview addresses, so `summary.noindex` leaves those out. */
     noindexHeaderEverywhere: boolean;
     /** Issue counts across `pages`, so consumers (crawlcove-action, dashboards) need not re-derive them. */

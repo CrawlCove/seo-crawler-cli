@@ -110,6 +110,16 @@ describe('summarizeChecks', () => {
   })
 })
 
+describe('a page that refuses the crawler', () => {
+  it('is not a broken link, on its own or when linked', () => {
+    for (const statusCode of [401, 403, 418, 429]) {
+      expect(summarizeChecks(result([page({ url: 'https://acme.test/', statusCode })])).brokenLinks).toBe(0)
+    }
+    expect(summarizeChecks(result([page({ url: 'https://acme.test/', statusCode: 404 })])).brokenLinks).toBe(1)
+    expect(summarizeChecks(result([page({ url: 'https://acme.test/', statusCode: 503 })])).brokenLinks).toBe(1)
+  })
+})
+
 describe('shouldFail', () => {
   it('fails once the total across the selected checks meets the threshold', () => {
     const summary = { brokenLinks: 2, missingTitles: 0, noindex: 0, redirectChains: 0 }

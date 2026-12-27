@@ -151,6 +151,20 @@ describe('crawlSite', () => {
     expect(result.robotsBlocked).toEqual([])
   })
 
+  it('lists pages that refuse the crawler apart from broken links', async () => {
+    server = new FixtureServer({
+      '/': { body: '<title>Home</title><h1>Home</h1><a href="/members">Members</a><a href="/gone">Gone</a>' },
+      '/members': { status: 401 }
+    })
+    const base = await server.listen()
+
+    const result = await crawlSite(`${base}/`, DEFAULT_CRAWL_OPTIONS)
+
+    expect(result.refused).toEqual([`${base}/members`])
+    expect(result.pages[0].brokenInternalLinks).toEqual([`${base}/gone`])
+    expect(result.summary.brokenLinks).toBe(1)
+  })
+
   it('throws SeedBlockedByRobotsError instead of crawling when the seed itself is disallowed', async () => {
     server = new FixtureServer({
       '/robots.txt': { headers: { 'content-type': 'text/plain' }, body: 'User-agent: *\nDisallow: /\n' },

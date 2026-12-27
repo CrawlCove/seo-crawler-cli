@@ -18,7 +18,7 @@ npx crawlcove https://crawlcove.github.io/seo-test-site/ --file crawl.json
 crawlcove: 80 page(s) crawled. broken links: 2, missing titles: 1, noindex: 1, redirect chains: 0. 1 URL(s) skipped because robots.txt disallows them.
 ```
 
-The exit code is `1` because the crawl found problems, so the same line fails a CI job. `crawl.json` holds one record per page (status, title, meta description, H1 count, canonical, robots meta, broken links).
+The exit code is `1` because the crawl found problems, so the same line fails a CI job. A page that turns the crawler away (401, 403, 418 or 429) is listed as refused, not as broken; if the start address does, nothing was checked and the exit code is `1`. `crawl.json` holds one record per page (status, title, meta description, H1 count, canonical, robots meta, broken links).
 
 ## Install
 
