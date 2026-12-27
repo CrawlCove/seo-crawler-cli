@@ -118,7 +118,17 @@ program
       )
     }
 
+    // The start address is always the first page. Refused there, nothing was checked, and a CI job must not pass on that.
+    const startRefused = result.refused.includes(url)
+    if (startRefused) {
+      console.error(
+        `\ncrawlcove: ${url} refused the crawler (HTTP ${result.pages[0].statusCode}), so nothing was checked. ` +
+          'Firewalls often do this to automated tools. If it is your site, let this computer or the user agent "crawlcove-cli" through and run it again.'
+      )
+    }
+
     const summary = result.summary
+    const refusedNote = !startRefused && result.refused.length > 0 ? ` ${result.refused.length} page(s) refused the crawler (401, 403, 418 or 429) and were not checked.` : ''
     const robotsNote = result.robotsIgnored
       ? ' robots.txt ignored (--ignore-robots).'
       : result.robotsBlocked.length > 0
@@ -127,10 +137,10 @@ program
     console.error(
       `\ncrawlcove: ${result.pageCount} page(s) crawled${result.truncated ? ' (truncated at --max-pages)' : ''}. ` +
         `broken links: ${summary.brokenLinks}, missing titles: ${summary.missingTitles}, ` +
-        `noindex: ${summary.noindex}, redirect chains: ${summary.redirectChains}.${robotsNote}`
+        `noindex: ${summary.noindex}, redirect chains: ${summary.redirectChains}.${robotsNote}${refusedNote}`
     )
 
-    if (shouldFail(summary, failOn, Number(opts.threshold))) {
+    if (shouldFail(summary, failOn, Number(opts.threshold)) || (startRefused && failOn.length > 0)) {
       process.exitCode = 1
     }
   })

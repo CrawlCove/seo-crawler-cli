@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A page that answers 401, 403, 418 or 429 turned the crawler away, so it is no longer counted as a
+  broken link. The JSON lists such pages in a new field, `refused`, and the CLI says how many there were.
+- When the start address itself refuses the crawler, the CLI says nothing was checked and exits 1, whichever
+  checks are in `--fail-on` (except `none`). It used to say "broken links: 1".
 - robots.txt: a `Crawl-delay` or `Sitemap` line between two `User-agent` lines no longer ends the
   group (RFC 9309, 2.2.4). A rule for both crawlers reached only the second one.
 

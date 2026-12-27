@@ -7,12 +7,28 @@ export type { CheckSummary } from './types.js'
 const REDIRECT_CHAIN_MIN_HOPS = 2
 
 /**
+ * Answers that turn this crawler away and say nothing about the page: a login (401), a firewall
+ * (403, or 418 from some) and "too many requests" (429). People, and often Google, still get in.
+ */
+const REFUSED = [401, 403, 418, 429]
+
+export function isRefused(page: Pick<PageResult, 'statusCode'>): boolean {
+  return page.statusCode !== null && REFUSED.includes(page.statusCode)
+}
+
+/** A page that answered with an error or not at all, and did not merely refuse us. */
+export function isBroken(page: Pick<PageResult, 'statusCode' | 'fetchError'>): boolean {
+  return page.fetchError !== null || (page.statusCode !== null && page.statusCode >= 400 && !isRefused(page))
+}
+
+/**
  * Count each category's issues across a crawl's pages.
  *
  * A broken link is counted ONCE: a link from a crawled page to a URL that failed
  * counts on the linking page, and the failed page itself only adds one when no
  * crawled page links to it (the seed, or a URL found only in the sitemap).
  * Before 1.2.0 both were counted, so one dead link read as "broken links: 2".
+ * A page that refused us is not broken; the crawl lists it in `refused`.
  * Missing titles and noindex count only pages that answered 2xx: an error page's
  * title or robots meta (a 404 template with noindex, say) says nothing about a
  * page you want indexed, and the dead link is already counted. A linked PDF,
@@ -31,8 +47,7 @@ export function summarizeChecks(result: { pages: readonly PageResult[] }): Check
 
   for (const page of result.pages) {
     brokenLinks += page.brokenInternalLinks.length
-    const failed = page.fetchError !== null || (page.statusCode !== null && page.statusCode >= 400)
-    if (failed && !linkedBroken.has(page.url)) brokenLinks += 1
+    if (isBroken(page) && !linkedBroken.has(page.url)) brokenLinks += 1
     const ok = page.statusCode !== null && page.statusCode >= 200 && page.statusCode < 300
     if (ok && page.h1Count !== null && (!page.title || page.title.trim() === '')) missingTitles += 1
     // A PDF or feed with the header was hidden on purpose, so only HTML pages count.

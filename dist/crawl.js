@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { summarizeChecks } from './checks.js';
+import { isBroken, isRefused, summarizeChecks } from './checks.js';
 import { fetchPage } from './fetchPage.js';
 import { parseHtml } from './parseHtml.js';
 import { isNoindex, noindexHeaderEverywhere } from './noindex.js';
@@ -118,13 +118,11 @@ export async function crawlSite(seedUrl, opts) {
         truncated,
         robotsIgnored: opts.ignoreRobots,
         robotsBlocked,
+        refused: pages.filter(isRefused).map((p) => p.url),
         noindexHeaderEverywhere: noindexHeaderEverywhere(pages),
         summary: summarizeChecks({ pages }),
         pages
     };
-}
-function isBroken(page) {
-    return page.fetchError !== null || (page.statusCode !== null && page.statusCode >= 400);
 }
 function isSameOrigin(url, origin) {
     try {
