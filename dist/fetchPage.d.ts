@@ -1,4 +1,10 @@
 /**
+ * Node's fetch sends `accept-language: *` when nothing is set, and some sites
+ * cannot read it: rhs.org.uk answered 404 on every page, mozilla.org a redirect.
+ * Search engines send no such header. fetch cannot leave it out, but it can be empty.
+ */
+export declare const NO_LANGUAGE = "";
+/**
  * A page's bytes as text, in the encoding the page is written in. `res.text()`
  * always reads UTF-8, so a Shift_JIS or ISO-8859-1 page came out with broken
  * characters in its title and description. Looked for the way a browser does:

@@ -1,4 +1,5 @@
 import robotsParserModule from 'robots-parser'
+import { NO_LANGUAGE } from './fetchPage.js'
 
 /** robots-parser ships a CommonJS default export; its .d.ts does not resolve to a callable under Node16 ESM resolution, so type the call ourselves. */
 interface RobotsTxtParser {
@@ -111,7 +112,7 @@ async function fetchFollowingRedirects(
     try {
       const res = await fetch(current, {
         redirect: 'manual',
-        headers: { 'user-agent': opts.userAgent },
+        headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE },
         signal: controller.signal
       })
       const body = res.ok ? await res.text() : ''

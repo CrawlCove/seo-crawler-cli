@@ -1,3 +1,9 @@
+/**
+ * Node's fetch sends `accept-language: *` when nothing is set, and some sites
+ * cannot read it: rhs.org.uk answered 404 on every page, mozilla.org a redirect.
+ * Search engines send no such header. fetch cannot leave it out, but it can be empty.
+ */
+export const NO_LANGUAGE = '';
 const MAX_REDIRECT_HOPS = 20;
 /**
  * What bytes 0x80 to 0x9F mean in windows-1252. Some Node versions (20 among
@@ -59,7 +65,7 @@ export async function fetchPage(url, opts) {
             try {
                 res = await fetch(currentUrl, {
                     redirect: 'manual',
-                    headers: { 'user-agent': opts.userAgent },
+                    headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE },
                     signal: controller.signal
                 });
                 contentType = res.headers.get('content-type');

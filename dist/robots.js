@@ -1,4 +1,5 @@
 import robotsParserModule from 'robots-parser';
+import { NO_LANGUAGE } from './fetchPage.js';
 const robotsParser = robotsParserModule;
 /** What `--ignore-robots` produces: every URL allowed, nothing fetched. */
 export const ROBOTS_IGNORED = { isAllowed: () => true, status: null, source: 'ignored' };
@@ -78,7 +79,7 @@ async function fetchFollowingRedirects(url, opts) {
         try {
             const res = await fetch(current, {
                 redirect: 'manual',
-                headers: { 'user-agent': opts.userAgent },
+                headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE },
                 signal: controller.signal
             });
             const body = res.ok ? await res.text() : '';
