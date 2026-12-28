@@ -1,7 +1,7 @@
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, SeedBlockedByRobotsError } from '../src/crawl.js'
+import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, isSignInPage, SeedBlockedByRobotsError } from '../src/crawl.js'
 import { FixtureServer } from './fixtureServer.js'
 
 const NOW = () => new Date('2026-09-24T09:00:00.000Z')
@@ -267,10 +267,24 @@ describe('crawlSite', () => {
       const result = await crawlSite(start + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
       expect(result.pageCount).toBe(1)
       expect(result.redirectedOffSite).toBe(elsewhere + '/login')
+      expect(result.redirectedToSignIn).toBeNull()
       expect(result.siteOrigin).toBe(start)
     } finally {
       await typed.close()
     }
+  })
+
+  it('says when its start address redirects to a sign-in page of the same site', async () => {
+    server = new FixtureServer({
+      '/': { status: 302, headers: { location: '/password' } },
+      '/password': { body: '<html><head><title>Opening soon</title></head><body><p>Locked</p></body></html>' }
+    })
+    const base = await server.listen()
+    const locked = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    expect(locked.redirectedToSignIn).toBe(base + '/password')
+    // Asked for by name, it is the page to check.
+    const asked = await crawlSite(base + '/password', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    expect(asked.redirectedToSignIn).toBeNull()
   })
 })
 
@@ -279,5 +293,12 @@ describe('isSameSite', () => {
     expect(isSameSite('http://example.com/', 'https://www.example.com/en/')).toBe(true)
     expect(isSameSite('https://example.com/', 'https://shop.example.com/')).toBe(false)
     expect(isSameSite('https://example.com/', 'https://login.example.org/')).toBe(false)
+  })
+})
+
+describe('isSignInPage', () => {
+  it('knows a sign-in address from one that only mentions it', () => {
+    for (const path of ['/login', '/wp-login.php', '/accounts/login/', '/en/sign-in', '/password']) expect(isSignInPage('https://a.test' + path), path).toBe(true)
+    for (const path of ['/', '/authors/jane', '/blog/how-to-login-faster', '/products/password-book']) expect(isSignInPage('https://a.test' + path), path).toBe(false)
   })
 })

@@ -111,6 +111,13 @@ program
       console.error(`\ncrawlcove: ${url} redirects to ${result.siteOrigin}, so that is the site crawled.`)
     }
 
+    if (result.redirectedToSignIn) {
+      console.error(
+        `\ncrawlcove: ${url} sent the crawler to a sign-in page, ${result.redirectedToSignIn.split(/[?#]/)[0]}, so the pages behind it were not checked. ` +
+          'Start from an address that opens without signing in.'
+      )
+    }
+
     if (result.noindexHeaderEverywhere) {
       console.error(
         '\ncrawlcove: every page sends the header X-Robots-Tag: noindex, so none of them can appear in Google. ' +

@@ -31,6 +31,8 @@ export declare const DEFAULT_CRAWL_OPTIONS: CrawlOptions;
  * domain) that nobody asked to crawl.
  */
 export declare function isSameSite(a: string, b: string): boolean;
+/** A locked site sends every address to one of these. Shopify's is /password. */
+export declare function isSignInPage(url: string): boolean;
 /**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
  * `opts.maxPages`. A start address that redirects to the same site under
