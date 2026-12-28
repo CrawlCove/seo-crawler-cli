@@ -124,6 +124,7 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
     }
   }
   if (queue.length > 0) truncated = true
+  if (records.some((r) => r.page.statusCode !== null)) await askAgain(records, opts)
 
   const brokenUrls = new Set(
     records.filter((r) => isBroken(r.page)).map((r) => r.page.url)
@@ -147,6 +148,23 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
     noindexHeaderEverywhere: noindexHeaderEverywhere(pages),
     summary: summarizeChecks({ pages }),
     pages
+  }
+}
+
+/** The most pages that get a second try, so a site that went down does not double the crawl. */
+const MAX_SECOND_TRIES = 20
+
+/**
+ * No answer at all is often a moment, not a fault: a server that is slow under
+ * several requests at once answers a single one. Ask those pages once more, one
+ * by one, before their links are called broken.
+ */
+async function askAgain(records: FetchedRecord[], opts: CrawlOptions): Promise<void> {
+  const silent = records.flatMap((r, i) => (r.page.statusCode === null ? [i] : []))
+  if (silent.length > MAX_SECOND_TRIES) return
+  for (const i of silent) {
+    const second = await fetchOne(records[i].page.url, opts)
+    if (second.page.statusCode !== null) records[i] = second
   }
 }
 

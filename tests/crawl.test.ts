@@ -1,3 +1,5 @@
+import { createServer, type RequestListener } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, SeedBlockedByRobotsError } from '../src/crawl.js'
 import { FixtureServer } from './fixtureServer.js'
@@ -5,11 +7,25 @@ import { FixtureServer } from './fixtureServer.js'
 const NOW = () => new Date('2026-09-24T09:00:00.000Z')
 
 describe('crawlSite', () => {
-  let server: FixtureServer
+  let server: FixtureServer | { close(): Promise<void> }
 
   afterEach(async () => {
     await server.close()
   })
+
+  /** A server that reads the request, for what fixed routes cannot show. */
+  async function listen(handler: RequestListener): Promise<string> {
+    const http = createServer(handler)
+    server = {
+      close: () =>
+        new Promise<void>((resolve) => {
+          http.close(() => resolve())
+          http.closeAllConnections()
+        })
+    }
+    await new Promise<void>((resolve) => http.listen(0, '127.0.0.1', resolve))
+    return `http://127.0.0.1:${(http.address() as AddressInfo).port}`
+  }
 
   it('follows same-origin links breadth-first and stops discovering new ones past max-pages', async () => {
     server = new FixtureServer({
@@ -38,6 +54,33 @@ describe('crawlSite', () => {
     const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
     expect(result.pageCount).toBe(1)
     expect(result.pages[0].url).toBe(base + '/')
+  })
+
+  it('asks for no language, so a site that cannot read "*" answers', async () => {
+    const seen: string[] = []
+    const base = await listen((req, res) => {
+      seen.push(`${req.url} ${JSON.stringify(req.headers['accept-language'] ?? '')}`)
+      res.writeHead(req.headers['accept-language'] === '*' ? 404 : 200, { 'content-type': 'text/html' })
+      res.end(req.url === '/robots.txt' ? '' : '<html><head><title>T</title></head><body><a href="/about">About</a></body></html>')
+    })
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    expect(seen).toEqual(['/robots.txt ""', '/ ""', '/about ""'])
+    expect(result.summary.brokenLinks).toBe(0)
+  })
+
+  it('asks a page that gave no answer once more before calling a link to it broken', async () => {
+    const asked = new Map<string, number>()
+    const base = await listen((req, res) => {
+      const n = (asked.get(req.url!) ?? 0) + 1
+      asked.set(req.url!, n)
+      if (req.url === '/dead' || (req.url === '/slow' && n === 1)) return void req.socket.destroy()
+      res.writeHead(req.url === '/robots.txt' ? 404 : 200, { 'content-type': 'text/html' })
+      res.end('<html><head><title>T</title></head><body><a href="/slow">s</a><a href="/dead">d</a></body></html>')
+    })
+    const result = await crawlSite(base + '/', { ...DEFAULT_CRAWL_OPTIONS, now: NOW })
+    expect(result.pages.find((p) => p.url === base + '/slow')?.statusCode).toBe(200)
+    expect(result.pages.find((p) => p.url === base + '/dead')?.fetchError).not.toBeNull()
+    expect(result.pages[0].brokenInternalLinks).toEqual([base + '/dead'])
   })
 
   it('caps the crawl at maxPages and reports truncated', async () => {

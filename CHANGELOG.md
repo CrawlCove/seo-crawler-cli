@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.2.9, 2026-12-28
 
+- No language is asked for. Node adds `accept-language: *` to every request, and some sites cannot read
+  it: rhs.org.uk answered 404 on every page, so a crawl of 25 pages reported 600 broken links.
+- A page that gives no answer is asked once more, on its own, before links to it count as broken
+  (up to 20 pages a crawl).
 - A page that answers 401, 403, 418 or 429 turned the crawler away, so it is no longer counted as a
   broken link. The JSON lists such pages in a new field, `refused`, and the CLI says how many there were.
 - When the start address itself refuses the crawler, the CLI says nothing was checked and exits 1, whichever
