@@ -71,6 +71,13 @@ export function isSameSite(a: string, b: string): boolean {
   return host(a) === host(b)
 }
 
+const SIGN_IN_PATH = /(^|\/)(password|log-?in|sign-?in|sso|wp-login|auth|authenticate)(\.\w+)?(\/|$)/i
+
+/** A locked site sends every address to one of these. Shopify's is /password. */
+export function isSignInPage(url: string): boolean {
+  return SIGN_IN_PATH.test(new URL(url).pathname)
+}
+
 /**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
  * `opts.maxPages`. A start address that redirects to the same site under
@@ -82,6 +89,7 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
   let origin = new URL(seedUrl).origin
   let robots: RobotsRules = opts.ignoreRobots ? ROBOTS_IGNORED : await loadRobots(origin, opts)
   let redirectedOffSite: string | null = null
+  let redirectedToSignIn: string | null = null
   if (!robots.isAllowed(seedUrl)) throw new SeedBlockedByRobotsError(seedUrl, robots)
 
   const visited = new Set<string>([seedUrl])
@@ -106,6 +114,9 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
       } else {
         redirectedOffSite = landed
       }
+    }
+    if (landed !== null && redirectedOffSite === null && isSignInPage(landed) && !isSignInPage(seedUrl)) {
+      redirectedToSignIn = landed
     }
 
     for (const record of results) {
@@ -138,6 +149,7 @@ export async function crawlSite(seedUrl: string, opts: CrawlOptions): Promise<Cr
     seedUrl,
     siteOrigin: origin,
     redirectedOffSite,
+    redirectedToSignIn,
     crawledAt: opts.now().toISOString(),
     maxPages: opts.maxPages,
     pageCount: pages.length,

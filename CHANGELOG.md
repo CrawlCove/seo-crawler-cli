@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.10, 2026-12-28
+
+- A start address that redirects to a sign-in page of the same site, or to a locked shop's `/password`,
+  is now named: on the terminal, and in the JSON as `redirectedToSignIn`. The crawl used to report one
+  page with nothing wrong, although it never saw the site. The exit code is unchanged.
+
 ## 1.2.9, 2026-12-28
 
 - No language is asked for. Node adds `accept-language: *` to every request, and some sites cannot read

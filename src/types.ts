@@ -40,6 +40,8 @@ export interface CrawlResult {
   siteOrigin: string
   /** Where the start address redirected when that is another site. It is not crawled, so only the one page was checked. */
   redirectedOffSite: string | null
+  /** Where the start address redirected when that is a sign-in page or a shop's password page on the same site. The pages behind it were not seen. */
+  redirectedToSignIn: string | null
   crawledAt: string
   maxPages: number
   pageCount: number
