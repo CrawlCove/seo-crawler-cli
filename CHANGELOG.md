@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.11, 2027-01-01
 
 - A link the site writes to itself with `http://`, or with or without `www`, is followed at the site's own
   address. It used to be taken for another site's, so the page was never read and a broken one never
