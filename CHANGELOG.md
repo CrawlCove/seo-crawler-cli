@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A link the site writes to itself with `http://`, or with or without `www`, is followed at the site's own
+  address. It used to be taken for another site's, so the page was never read and a broken one never
+  reported. A site that moved to https often kept `http://` in its menu.
+
 ## 1.2.10, 2026-12-28
 
 - A start address that redirects to a sign-in page of the same site, or to a locked shop's `/password`,
