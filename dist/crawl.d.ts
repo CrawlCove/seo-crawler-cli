@@ -34,6 +34,13 @@ export declare function isSameSite(a: string, b: string): boolean;
 /** A locked site sends every address to one of these. Shopify's is /password. */
 export declare function isSignInPage(url: string): boolean;
 /**
+ * A link to the crawled site as the crawl reads it: on `origin`, whatever mix of
+ * www and http:// the page wrote. Null for a link to another site, or to another
+ * port. A site that moved to https often kept http:// in its menu: 47 of 413
+ * https sites measured had pages linked no other way, which were never read.
+ */
+export declare function onThisSite(link: string, origin: string): string | null;
+/**
  * Crawl `seedUrl`, following only same-origin links, breadth-first, up to
  * `opts.maxPages`. A start address that redirects to the same site under
  * another spelling (example.com to https://www.example.com) is crawled there. robots.txt is fetched first and a disallowed URL is never

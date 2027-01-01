@@ -1,7 +1,7 @@
 import { createServer, type RequestListener } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, isSignInPage, SeedBlockedByRobotsError } from '../src/crawl.js'
+import { crawlSite, DEFAULT_CRAWL_OPTIONS, isSameSite, onThisSite, isSignInPage, SeedBlockedByRobotsError } from '../src/crawl.js'
 import { FixtureServer } from './fixtureServer.js'
 
 const NOW = () => new Date('2026-09-24T09:00:00.000Z')
@@ -300,5 +300,22 @@ describe('isSignInPage', () => {
   it('knows a sign-in address from one that only mentions it', () => {
     for (const path of ['/login', '/wp-login.php', '/accounts/login/', '/en/sign-in', '/password']) expect(isSignInPage('https://a.test' + path), path).toBe(true)
     for (const path of ['/', '/authors/jane', '/blog/how-to-login-faster', '/products/password-book']) expect(isSignInPage('https://a.test' + path), path).toBe(false)
+  })
+})
+
+describe('onThisSite', () => {
+  it.each([
+    ['https://www.e.com/a?b=1', 'https://www.e.com/a?b=1'],
+    ['http://www.e.com/a?b=1', 'https://www.e.com/a?b=1'],
+    ['http://e.com/a', 'https://www.e.com/a'],
+    ['https://e.com/a', 'https://www.e.com/a'],
+    ['https://blog.e.com/a', null],
+    ['http://other.com/', null],
+    ['http://www.e.com:8080/a', null],
+    ['mailto:a@e.com', null]
+  ])('%s', (link, read) => expect(onThisSite(link, 'https://www.e.com')).toBe(read))
+
+  it('does not turn https into http', () => {
+    expect(onThisSite('https://e.com/a', 'http://e.com')).toBeNull()
   })
 })
